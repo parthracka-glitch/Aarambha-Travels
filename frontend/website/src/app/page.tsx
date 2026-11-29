@@ -20,6 +20,8 @@ import {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import EpicHeroShowcase from '@/components/home/EpicHeroShowcase';
+import SpiritualJourneysSection from '@/components/home/SpiritualJourneysSection';
+import SelfDriveFleetSection from '@/components/home/SelfDriveFleetSection';
 import type { BookingModalItem } from '@/components/booking/BookingModal';
 import { FLEET_VEHICLES, CarVehicle } from '@/constants/carsData';
 import { TOUR_PACKAGES, TourPackage, SHARED_TOUR_CONTACT } from '@/constants/toursData';
@@ -65,28 +67,18 @@ export default function MainLandingPage() {
   const [bookingModalItem, setBookingModalItem] = useState<BookingModalItem | null>(null);
   const [spotlightTab, setSpotlightTab] = useState<'all' | 'tours' | 'cars'>('all');
   const [allTours, setAllTours] = useState<TourPackage[]>(TOUR_PACKAGES);
-  const [famousTours, setFamousTours] = useState<TourPackage[]>(getTopThreeFeaturedTours(TOUR_PACKAGES));
-  const [famousCars, setFamousCars] = useState<CarVehicle[]>([
-    FLEET_VEHICLES.find((c) => c.id === 'swift-black-2026') || FLEET_VEHICLES[2],
-    FLEET_VEHICLES.find((c) => c.id === 'thar-diesel-2023') || FLEET_VEHICLES[6],
-    FLEET_VEHICLES.find((c) => c.id === 'fortuner-2017') || FLEET_VEHICLES[7],
-  ]);
+  const [allCars, setAllCars] = useState<CarVehicle[]>(FLEET_VEHICLES);
 
   const loadToursAndFleet = useCallback(() => {
     fetchLiveTourPackages(true).then((tours) => {
       if (Array.isArray(tours) && tours.length > 0) {
         setAllTours(tours);
-        setFamousTours(getTopThreeFeaturedTours(tours));
       }
     });
 
     fetchLiveFleetVehicles().then((cars) => {
       if (Array.isArray(cars) && cars.length > 0) {
-        setFamousCars([
-          cars.find((c) => c.id === 'swift-black-2026') || cars[2] || cars[0],
-          cars.find((c) => c.id === 'thar-diesel-2023') || cars[6] || cars[1],
-          cars.find((c) => c.id === 'fortuner-2017') || cars[7] || cars[2],
-        ]);
+        setAllCars(cars);
       }
     });
   }, []);
@@ -101,266 +93,26 @@ export default function MainLandingPage() {
       {/* 1. HERO SHOWCASE WITH COMPACT RESILIENT VIEWPORT FIT */}
       <EpicHeroShowcase packages={allTours} />
 
-      {/* 2. FEATURED EXPERIENCES SECTION */}
-      <section className="py-14 sm:py-16 bg-[#FCFAF6] border-b border-[#EDE2D0]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          
-          {/* Section Header & Tab Controls */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#EDE2D0] pb-6">
-            <div>
-              <span className="text-xs font-bold text-[#C65A2E] uppercase tracking-wider block mb-1">
-                Featured Packages &amp; Fleet
-              </span>
-              <h2 className="font-serif text-2xl sm:text-3xl lg:text-[34px] font-bold text-[#493B34] tracking-tight">
-                Top Spiritual Yatras &amp; Self-Drive Cars
-              </h2>
-              <p className="text-sm text-[#756B63] mt-1 font-normal">
-                Handpicked pilgrimage tours and top-rated self-drive vehicles available in Pune.
-              </p>
-            </div>
+      {/* 2. SPIRITUAL JOURNEYS / TOUR PACKAGES SECTION */}
+      <SpiritualJourneysSection tours={allTours} />
 
-            {/* Filter Buttons */}
-            <div className="flex items-center bg-[#EDE2D0]/40 p-1 rounded-xl border border-[#EDE2D0] text-xs shrink-0 self-start md:self-auto">
-              <button
-                onClick={() => setSpotlightTab('all')}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-                  spotlightTab === 'all'
-                    ? 'bg-white text-[#C65A2E] shadow-2xs font-semibold'
-                    : 'text-[#756B63] hover:text-[#493B34]'
-                }`}
-              >
-                All Options (6)
-              </button>
-              <button
-                onClick={() => setSpotlightTab('tours')}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
-                  spotlightTab === 'tours'
-                    ? 'bg-white text-[#C65A2E] shadow-2xs font-semibold'
-                    : 'text-[#756B63] hover:text-[#C65A2E]'
-                }`}
-              >
-                <Compass className="w-3.5 h-3.5 text-[#C65A2E]" />
-                <span>Tours (3)</span>
-              </button>
-              <button
-                onClick={() => setSpotlightTab('cars')}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
-                  spotlightTab === 'cars'
-                    ? 'bg-white text-[#C65A2E] shadow-2xs font-semibold'
-                    : 'text-[#756B63] hover:text-[#C65A2E]'
-                }`}
-              >
-                <Car className="w-3.5 h-3.5 text-[#C65A2E]" />
-                <span>Cars (3)</span>
-              </button>
-            </div>
-          </div>
+      {/* 3. PREMIUM SELF-DRIVE FLEET SECTION */}
+      <SelfDriveFleetSection
+        cars={allCars}
+        onRentCar={(car) =>
+          setBookingModalItem({
+            type: 'car',
+            id: car.id,
+            title: car.name,
+            subtitle: `${car.specs.passengers} Seater • ${car.specs.fuelType}`,
+            image: car.image,
+            price: car.pricePerDay,
+            deposit: 500,
+          })
+        }
+      />
 
-          {/* Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            
-            {/* ─── TOURS SPOTLIGHT CARDS ─── */}
-            {(spotlightTab === 'all' || spotlightTab === 'tours') &&
-              famousTours.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="bg-white rounded-2xl overflow-hidden border border-[#EDE2D0] shadow-sm hover:shadow-md hover:border-[#E8B9A5] transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="relative h-52 w-full overflow-hidden bg-[#FDFBF7]">
-                      <img
-                        src={pkg.image}
-                        alt={pkg.title}
-                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3">
-                        <span className="px-2.5 py-1 rounded-lg bg-[#C65A2E] text-white text-xs font-semibold shadow-xs">
-                          {pkg.durationLabel || `${pkg.durationDays}D / ${pkg.durationNights}N`}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C65A2E]">
-                        <MapPin className="w-3.5 h-3.5" />
-                        <span>{pkg.destination}, {pkg.state}</span>
-                      </div>
-
-                      <h3 className="font-serif text-lg font-bold text-[#493B34] leading-snug">
-                        {pkg.title}
-                      </h3>
-
-                      <p className="text-xs sm:text-sm text-[#756B63] line-clamp-2 leading-relaxed">
-                        {pkg.overview || pkg.subtitle}
-                      </p>
-
-                      {/* Inclusions pills */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        <span className="px-2 py-0.5 rounded-md bg-[#FCFAF6] text-[#756B63] text-[11px] border border-[#EDE2D0]">
-                          AC Hotel Stay
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[#FCFAF6] text-[#756B63] text-[11px] border border-[#EDE2D0]">
-                          Satvik Meals
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[#FCFAF6] text-[#756B63] text-[11px] border border-[#EDE2D0]">
-                          Temple Darshan Pass
-                        </span>
-                      </div>
-
-                      {/* Auto-Fetched Dynamic Departure Batch Badge */}
-                      {(() => {
-                        const upcoming = getUpcomingBatchInfo(pkg.batchDates, pkg.durationDays);
-                        return (
-                          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] text-[11px] font-semibold mt-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                            <span className="truncate">{upcoming.badgeText}</span>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  <div className="p-5 pt-0 border-t border-[#EDE2D0] mt-4 space-y-4">
-                    <div className="flex items-center justify-between pt-4">
-                      <div>
-                        <span className="text-[11px] text-[#756B63] block">Starting from</span>
-                        <span className="text-lg sm:text-xl font-bold text-[#493B34]">
-                          {pkg.priceDisplay || `₹${pkg.basePrice.toLocaleString('en-IN')}`}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-xs font-medium text-[#C65A2E] bg-[#F8EFEA] border border-[#E8B9A5]/50 px-2.5 py-1 rounded-lg">
-                          ₹{pkg.depositPrice} Advance Reserve
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <Link
-                        href={`/tours-travels/${pkg.slug}`}
-                        className="h-10 rounded-xl border border-[#EDE2D0] text-[#493B34] hover:text-[#C65A2E] hover:border-[#C65A2E] hover:bg-[#F8EFEA]/40 text-xs font-semibold flex items-center justify-center transition-all"
-                      >
-                        Itinerary
-                      </Link>
-                      <Link
-                        href={`/tours-travels/${pkg.slug}`}
-                        className="h-10 rounded-xl bg-[#C65A2E] hover:bg-[#B24E25] text-white text-xs font-semibold flex items-center justify-center transition-all shadow-xs"
-                      >
-                        Book Trip
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-            {/* ─── CARS SPOTLIGHT CARDS ─── */}
-            {(spotlightTab === 'all' || spotlightTab === 'cars') &&
-              famousCars.map((car) => (
-                <div
-                  key={car.id}
-                  className="bg-white rounded-2xl overflow-hidden border border-[#EDE2D0] shadow-sm hover:shadow-md hover:border-[#E8B9A5] transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="relative h-52 w-full overflow-hidden bg-[#FDFBF7] flex items-center justify-center p-4">
-                      <img
-                        src={car.image}
-                        alt={car.name}
-                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3">
-                        <span className="px-2.5 py-1 rounded-lg bg-[#493B34] text-white text-xs font-semibold shadow-xs">
-                          {car.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="p-5 space-y-3">
-                      <h3 className="font-serif text-lg font-bold text-[#493B34]">
-                        {car.name}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[#756B63]">
-                        {car.specs.passengers} Seater • {car.specs.transmission} • {car.specs.fuelType}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        <span className="px-2 py-0.5 rounded-md bg-[#F8EFEA] text-[#C65A2E] border border-[#E8B9A5]/40 text-[11px] font-medium">
-                          Zero Security Deposit
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[#FCFAF6] text-[#756B63] text-[11px] border border-[#EDE2D0]">
-                          Doorstep Delivery
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-5 pt-0 border-t border-[#EDE2D0] mt-4 space-y-4">
-                    <div className="flex items-center justify-between pt-4">
-                      <div>
-                        <span className="text-[11px] text-[#756B63] block">Daily Rate</span>
-                        <span className="text-lg sm:text-xl font-bold text-[#493B34]">
-                          ₹{car.pricePerDay.toLocaleString('en-IN')}{' '}
-                          <span className="text-xs text-[#756B63]">/day</span>
-                        </span>
-                      </div>
-                      <span className="text-xs font-medium text-[#C65A2E] bg-[#F8EFEA] border border-[#E8B9A5]/50 px-2.5 py-1 rounded-lg">
-                        Instant Confirm
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <Link
-                        href={`/car-rentals`}
-                        className="h-10 rounded-xl border border-[#EDE2D0] text-[#493B34] hover:text-[#C65A2E] hover:border-[#C65A2E] hover:bg-[#F8EFEA]/40 text-xs font-semibold flex items-center justify-center transition-all"
-                      >
-                        Specs
-                      </Link>
-                      <button
-                        onClick={() =>
-                          setBookingModalItem({
-                            type: 'car',
-                            id: car.id,
-                            title: car.name,
-                            subtitle: `${car.specs.passengers} Seater • ${car.specs.fuelType}`,
-                            image: car.image,
-                            price: car.pricePerDay,
-                            deposit: 500,
-                          })
-                        }
-                        className="h-10 rounded-xl bg-[#C65A2E] hover:bg-[#B24E25] text-white text-xs font-semibold flex items-center justify-center transition-all shadow-xs cursor-pointer"
-                      >
-                        Rent Car
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-          </div>
-
-          {/* Bottom Explore Links */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Link
-              href="/tours-travels"
-              className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-[#F8EFEA] border border-[#E8B9A5]/60 text-[#C65A2E] text-xs sm:text-sm font-semibold hover:bg-[#F2C6A0]/30 transition-all shadow-2xs"
-            >
-              <Compass className="w-4 h-4 text-[#C65A2E]" />
-              <span>View All Tour Packages</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/bus-rentals"
-              className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-white border border-[#EDE2D0] text-[#493B34] text-xs sm:text-sm font-semibold hover:border-[#C65A2E] hover:text-[#C65A2E] transition-all shadow-2xs"
-            >
-              <Bus className="w-4 h-4 text-[#C65A2E]" />
-              <span>View Bus Rental Rates</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-        </div>
-      </section>
-
-      {/* 3. BUS FLEET & URBANIA HIGHLIGHT */}
+      {/* 4. BUS FLEET & URBANIA HIGHLIGHT */}
       <section className="py-14 sm:py-16 bg-white border-b border-[#EDE2D0]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           
