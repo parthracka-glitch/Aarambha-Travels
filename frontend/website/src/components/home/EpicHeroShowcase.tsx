@@ -385,7 +385,7 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
               <img
                 src={slide.image}
                 alt={slide.title}
-                className="w-full h-full object-cover object-center lg:object-[center_right] filter brightness-[0.88] contrast-[1.08] transition-transform duration-[8000ms] ease-out scale-100"
+                className="w-full h-full object-cover object-[72%_center] sm:object-center lg:object-[center_right] filter brightness-[0.92] contrast-[1.08] transition-transform duration-[8000ms] ease-out scale-100"
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 onError={(e) => {
                   (e.target as HTMLElement).setAttribute(
@@ -399,14 +399,14 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
         })}
 
         {/* Cinematic Vignette Overlays for Razor-Sharp Typography & Temple Visibility */}
-        {/* Left Dark Gradient for Headline Contrast */}
-        <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#070B12]/95 via-[#070B12]/75 to-transparent md:w-[65%] pointer-events-none" />
+        {/* Soft directional gradient on mobile so illuminated temple shines through; left contrast bar on desktop */}
+        <div className="absolute inset-0 z-20 bg-gradient-to-b from-[#070B12]/80 via-[#070B12]/25 to-[#070B12]/85 md:bg-gradient-to-r md:from-[#070B12]/95 md:via-[#070B12]/75 md:to-transparent md:w-[65%] pointer-events-none" />
         
         {/* Top Vignette for Transparent Header */}
-        <div className="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-[#070B12]/90 via-[#070B12]/40 to-transparent z-20 pointer-events-none" />
+        <div className="absolute top-0 inset-x-0 h-28 sm:h-40 bg-gradient-to-b from-[#070B12]/85 via-[#070B12]/30 to-transparent z-20 pointer-events-none" />
         
         {/* Bottom Ambient Scrim for Carousel and Trust Strip */}
-        <div className="absolute bottom-0 inset-x-0 h-96 bg-gradient-to-t from-[#070B12] via-[#070B12]/70 to-transparent z-20 pointer-events-none" />
+        <div className="absolute bottom-0 inset-x-0 h-56 sm:h-96 bg-gradient-to-t from-[#070B12] via-[#070B12]/60 to-transparent z-20 pointer-events-none" />
 
         {/* ─── CONCENTRIC CELESTIAL GOLD ARCS (Art-Directed Editorial Geometry from Reference) ─── */}
         <div className="absolute -top-32 -right-32 w-[600px] h-[600px] pointer-events-none z-20 hidden md:block">
@@ -421,66 +421,66 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
       </div>
 
       {/* ─── 2. MAIN EDITORIAL CONTENT (LEFT-ALIGNED) ─── */}
-      <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 pt-28 sm:pt-32 lg:pt-36 flex-1 flex flex-col justify-center">
-        <div className="max-w-2xl lg:max-w-3xl space-y-4 sm:space-y-5 animate-fade-in">
+      <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-32 lg:pt-36 flex-1 flex flex-col justify-center">
+        <div className="max-w-2xl lg:max-w-3xl space-y-3 sm:space-y-5 animate-fade-in">
           
           {/* Subtle Category Line + Tracked Uppercase Tag */}
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-[1.5px] bg-[#D8B77A]" />
-            <span className="text-[11px] sm:text-xs font-semibold tracking-[0.28em] text-[#D8B77A] uppercase font-sans">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <span className="w-7 sm:w-9 h-[1.5px] bg-[#D8B77A]" />
+            <span className="text-[10px] sm:text-xs font-semibold tracking-[0.22em] sm:tracking-[0.28em] text-[#D8B77A] uppercase font-sans">
               {activeSlide.tag}
             </span>
 
             {/* Dynamic Live Batch Pill if Available */}
             {activeSlide.upcomingBatch && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold tracking-tight shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] sm:text-[11px] font-semibold tracking-tight shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{activeSlide.upcomingBatch.badgeText}</span>
+                <span className="truncate max-w-[180px] sm:max-w-none">{activeSlide.upcomingBatch.badgeText}</span>
               </span>
             )}
           </div>
 
           {/* Stately Editorial Heading (Soft Ivory Serif + Glorious Saffron-Orange Display) */}
           <div className="space-y-0.5">
-            <h1 className="text-3xl sm:text-5xl lg:text-[58px] xl:text-[66px] font-editorial font-normal tracking-tight text-white leading-[1.08] drop-shadow-md">
+            <h1 className="text-2xl sm:text-5xl lg:text-[58px] xl:text-[66px] font-editorial font-normal tracking-tight text-white leading-[1.12] drop-shadow-md">
               {activeSlide.headingPrefix}
             </h1>
-            <span className="text-5xl sm:text-7xl lg:text-[84px] xl:text-[98px] font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FF7A29] via-[#F0722E] to-[#E05315] drop-shadow-xl leading-[0.98] block">
+            <span className="text-4xl sm:text-7xl lg:text-[84px] xl:text-[98px] font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FF7A29] via-[#F0722E] to-[#E05315] drop-shadow-xl leading-[1.0] block">
               {activeSlide.headingHighlight}
             </span>
           </div>
 
           {/* Refined Supporting Destinations Subline */}
-          <p className="text-sm sm:text-lg lg:text-xl font-editorial text-white/90 tracking-wide drop-shadow-xs">
+          <p className="text-xs sm:text-lg lg:text-xl font-editorial text-white/90 tracking-wide drop-shadow-xs">
             {activeSlide.subDestinations}
           </p>
 
-          {/* Short Supporting Description (Exact Content Preserved) */}
-          <p className="text-xs sm:text-sm text-white/75 max-w-lg leading-relaxed font-light font-sans pt-1">
+          {/* Short Supporting Description (Clamped on Mobile for Cinematic Picture Visibility) */}
+          <p className="text-xs sm:text-sm text-white/80 max-w-lg leading-relaxed font-light font-sans line-clamp-2 sm:line-clamp-none">
             {activeSlide.subtitle}
           </p>
 
           {/* Dual CTAs (Prominent Saffron Pill + Circular Itinerary Trigger) */}
-          <div className="flex flex-wrap items-center gap-4 pt-3 sm:pt-4">
+          <div className="flex items-center gap-3 pt-2 sm:pt-4">
             
             {/* Primary Orange Booking CTA */}
             <button
               type="button"
               onClick={() => router.push(`/tours-travels/${activeSlide.slug}`)}
-              className="px-7 sm:px-8 py-3.5 rounded-full bg-gradient-to-r from-[#FF7A29] to-[#E05315] hover:from-[#E05315] hover:to-[#C6440C] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#E05315]/30 flex items-center gap-2.5 transition-all cursor-pointer active:scale-95 group"
+              className="px-5 sm:px-8 py-3 sm:py-3.5 rounded-full bg-gradient-to-r from-[#FF7A29] to-[#E05315] hover:from-[#E05315] hover:to-[#C6440C] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#E05315]/30 flex items-center gap-2 transition-all cursor-pointer active:scale-95 group shrink-0"
             >
               <span>Book This Tour</span>
-              <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-white group-hover:translate-x-1 transition-transform" />
             </button>
 
             {/* Secondary Itinerary Action */}
             <button
               type="button"
               onClick={() => router.push(`/tours-travels/${activeSlide.slug}`)}
-              className="px-5 py-3 rounded-full flex items-center gap-2.5 text-white/90 hover:text-white transition-all text-xs sm:text-sm font-semibold hover:bg-white/10 cursor-pointer active:scale-95 group"
+              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-full flex items-center gap-2 text-white/90 hover:text-white transition-all text-xs sm:text-sm font-semibold hover:bg-white/10 cursor-pointer active:scale-95 group shrink-0"
             >
-              <div className="w-8 h-8 rounded-full border border-white/40 group-hover:border-white/80 flex items-center justify-center transition-colors bg-black/20">
-                <Play className="w-3.5 h-3.5 text-white fill-white translate-x-0.5" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/40 group-hover:border-white/80 flex items-center justify-center transition-colors bg-black/20">
+                <Play className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-white fill-white translate-x-0.5" />
               </div>
               <span>View Itinerary</span>
             </button>
@@ -491,57 +491,57 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
       </div>
 
       {/* ─── 3. UPCOMING TRIPS – INTERACTIVE HORIZONTAL CAROUSEL ─── */}
-      <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 mt-8 lg:mt-6 mb-6">
+      <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 mt-6 lg:mt-6 mb-4 sm:mb-6">
         
         {/* Floating Refined Translucent Dark Panel (Exact Match to Design Reference) */}
         <div
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="bg-[#0A101D]/75 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 shadow-2xl relative"
+          className="bg-[#0A101D]/80 backdrop-blur-md border border-white/15 rounded-2xl p-3.5 sm:p-5 shadow-2xl relative"
         >
           {/* Showcase Header: Orange Dot + Section Title + Thin Rule + Arrow Controls */}
-          <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-white/10">
+          <div className="flex items-center justify-between pb-2.5 sm:pb-3.5 mb-2.5 sm:mb-3.5 border-b border-white/10">
             
-            <div className="flex items-center gap-2.5 flex-1 mr-4">
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-1 mr-4">
               <span className="w-2.5 h-2.5 rounded-full bg-[#FF7A29] shrink-0 animate-pulse" />
-              <span className="text-xs sm:text-[13px] font-bold tracking-[0.22em] text-white uppercase font-sans">
+              <span className="text-[11px] sm:text-[13px] font-bold tracking-[0.2em] sm:tracking-[0.22em] text-white uppercase font-sans">
                 UPCOMING TRIPS
               </span>
               <div className="h-[1px] bg-white/15 flex-1 ml-3 hidden sm:block" />
             </div>
 
             {/* Circular Previous / Next Arrow Navigation */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous Trip"
-                className="w-8 h-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 hover:border-white/40 text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 hover:border-white/40 text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
               </button>
 
               <button
                 type="button"
                 onClick={handleNext}
                 aria-label="Next Trip"
-                className="w-8 h-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 hover:border-white/40 text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 hover:border-white/40 text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
               </button>
             </div>
 
           </div>
 
-          {/* Cards Showcase Grid (3 visible on Desktop, touch-friendly on Mobile) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {/* Cards Showcase Grid (Horizontal Touch Slider on Mobile, 3 Cards on Desktop) */}
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
             {visibleCards.slice(0, 3).map(({ slide, originalIndex }) => {
               const isCardActive = originalIndex === activeSlideIndex;
               return (
                 <div
                   key={`${slide.id}-${originalIndex}`}
                   onClick={() => handleSelectCard(originalIndex)}
-                  className={`group relative h-40 sm:h-44 lg:h-48 rounded-xl overflow-hidden cursor-pointer border transition-all duration-300 ${
+                  className={`group relative w-[78vw] max-w-[280px] sm:max-w-none sm:w-auto shrink-0 snap-center h-36 sm:h-44 lg:h-48 rounded-xl overflow-hidden cursor-pointer border transition-all duration-300 ${
                     isCardActive
                       ? 'border-[#FF7A29] shadow-lg shadow-[#FF7A29]/20 scale-[1.01]'
                       : 'border-white/15 hover:border-white/35 hover:scale-[1.01]'
@@ -564,20 +564,20 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
 
                   {/* Top Right Date Badge */}
-                  <div className="absolute top-2.5 right-2.5 z-10">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-[10px] sm:text-[11px] font-medium tracking-tight">
+                  <div className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10">
+                    <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-[10px] sm:text-[11px] font-medium tracking-tight">
                       <Calendar className="w-3 h-3 text-[#FF7A29]" />
                       <span>{slide.defaultDate}</span>
                     </span>
                   </div>
 
                   {/* Bottom Trip Title & Subtitle + Arrow */}
-                  <div className="absolute bottom-0 inset-x-0 p-3 sm:p-3.5 z-10 flex items-end justify-between gap-2">
+                  <div className="absolute bottom-0 inset-x-0 p-2.5 sm:p-3.5 z-10 flex items-end justify-between gap-2">
                     <div className="space-y-0.5 min-w-0">
-                      <h4 className="font-serif font-bold text-white text-sm sm:text-base leading-tight group-hover:text-[#FF7A29] transition-colors truncate">
+                      <h4 className="font-serif font-bold text-white text-xs sm:text-base leading-tight group-hover:text-[#FF7A29] transition-colors truncate">
                         {slide.cardTitle}
                       </h4>
-                      <p className="text-[11px] text-white/70 font-light truncate">
+                      <p className="text-[10px] sm:text-[11px] text-white/70 font-light truncate">
                         {slide.cardTag}
                       </p>
                     </div>
@@ -589,10 +589,10 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
                         e.stopPropagation();
                         router.push(`/tours-travels/${slide.slug}`);
                       }}
-                      className="w-7 h-7 rounded-full bg-black/40 backdrop-blur-sm border border-white/25 flex items-center justify-center text-white shrink-0 group-hover:bg-[#FF7A29] group-hover:border-[#FF7A29] transition-all cursor-pointer active:scale-90"
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/40 backdrop-blur-sm border border-white/25 flex items-center justify-center text-white shrink-0 group-hover:bg-[#FF7A29] group-hover:border-[#FF7A29] transition-all cursor-pointer active:scale-90"
                       title="Explore Itinerary"
                     >
-                      <ArrowRight className="w-3.5 h-3.5 text-white" />
+                      <ArrowRight className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-white" />
                     </button>
                   </div>
 
