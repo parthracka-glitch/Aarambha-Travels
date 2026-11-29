@@ -56,6 +56,7 @@ export interface TourPackage {
   rating: number;
   reviewsCount: number;
   featured?: boolean;
+  isUpcomingHero?: boolean;
   image: string;
   gallery: string[];
   sites: string[];

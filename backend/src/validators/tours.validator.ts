@@ -49,6 +49,7 @@ export const createPackageSchema = z.object({
   destination: z.string().trim().max(200).nullable().optional(),
   state: z.string().trim().max(100).nullable().optional(),
   isActive: z.boolean().optional(),
+  isUpcomingHero: z.boolean().optional(),
   images: z.array(z.string().trim().max(1000)).max(50).optional(),
   sites: z.array(z.string().trim().max(300)).max(100).optional(),
   inclusions: z.array(z.string().trim().max(500)).max(100).optional(),

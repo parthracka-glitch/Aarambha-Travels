@@ -137,8 +137,10 @@ export default function ToursView() {
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
-  const [batchFilter, setBatchFilter] = useState<'all' | 'with_batches' | 'no_batches'>('all');
+  const [batchFilter, setBatchFilter] = useState<'all' | 'upcoming_hero' | 'with_batches' | 'no_batches'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [toggleLoadingId, setToggleLoadingId] = useState<string | null>(null);
+  const [statusFeedback, setStatusFeedback] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
 
   // Batch Dates Manager Modal State
   const [batchModalOpen, setBatchModalOpen] = useState(false);
@@ -170,9 +172,22 @@ export default function ToursView() {
     Promise.all([
       getToursPackages().then(d => {
         if (Array.isArray(d)) {
+          const hydrated = d.map((pkg: any) => {
+            let isUpcomingHero = pkg.isUpcomingHero;
+            if (isUpcomingHero === undefined && typeof window !== 'undefined') {
+              const localHero = localStorage.getItem(`aarambha_upcoming_hero_${pkg.slug || pkg._id || pkg.id}`);
+              if (localHero !== null) {
+                isUpcomingHero = localHero === 'true';
+              }
+            }
+            return {
+              ...pkg,
+              isUpcomingHero: Boolean(isUpcomingHero),
+            };
+          });
           setPackages(prev => {
-            if (JSON.stringify(prev) === JSON.stringify(d)) return prev;
-            return d;
+            if (JSON.stringify(prev) === JSON.stringify(hydrated)) return prev;
+            return hydrated;
           });
         }
       }).catch(() => {}),
@@ -221,6 +236,69 @@ export default function ToursView() {
     setEditingPkg(null);
   };
 
+  // ─── 1-CLICK UPCOMING HERO TOGGLE ──────────────────────────────────────────
+  const handleToggleUpcomingHero = async (pkg: any) => {
+    const pkgId = pkg._id || pkg.id || pkg.slug;
+    const currentStatus = Boolean(pkg.isUpcomingHero);
+    const newStatus = !currentStatus;
+
+    // 1. Instant optimistic update in React state
+    setPackages(prev =>
+      prev.map(p => {
+        const id = p._id || p.id || p.slug;
+        if (id === pkgId || p.slug === pkg.slug) {
+          return { ...p, isUpcomingHero: newStatus };
+        }
+        return p;
+      })
+    );
+
+    // 2. Persist to localStorage & broadcast realtime event for instant cross-tab sync
+    try {
+      localStorage.setItem(`aarambha_upcoming_hero_${pkg.slug || pkgId}`, String(newStatus));
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        const channel = new BroadcastChannel('aarambha_realtime_events');
+        channel.postMessage({ type: 'TOURS_UPDATED', timestamp: Date.now() });
+        channel.close();
+      }
+      window.dispatchEvent(new CustomEvent('tours_updated'));
+    } catch (_e) {}
+
+    // Subtle instant status toast
+    setStatusFeedback({
+      message: newStatus
+        ? `"${pkg.title}" added to Homepage Upcoming Trips Carousel!`
+        : `"${pkg.title}" removed from Homepage Upcoming Trips.`,
+      type: 'success',
+    });
+    setTimeout(() => setStatusFeedback(null), 3500);
+
+    // 3. Persist to Backend API
+    try {
+      setToggleLoadingId(pkgId);
+      await updatePackage(pkgId, { isUpcomingHero: newStatus });
+    } catch (err: any) {
+      console.error('Failed to update upcoming hero status:', err);
+      // Revert if API failed
+      setPackages(prev =>
+        prev.map(p => {
+          const id = p._id || p.id || p.slug;
+          if (id === pkgId || p.slug === pkg.slug) {
+            return { ...p, isUpcomingHero: currentStatus };
+          }
+          return p;
+        })
+      );
+      setStatusFeedback({
+        message: 'Could not sync update with server. Please try again.',
+        type: 'info',
+      });
+      setTimeout(() => setStatusFeedback(null), 3500);
+    } finally {
+      setToggleLoadingId(null);
+    }
+  };
+
   const handleOpenCreate = () => {
     resetForm();
     setIsCreateOpen(true);
@@ -264,6 +342,7 @@ export default function ToursView() {
         ...form,
         destinationId: destId,
         inclusions: typeof form.inclusions === 'string' ? form.inclusions.split(',').map(s => s.trim()) : form.inclusions,
+        isUpcomingHero: editingPkg ? Boolean(editingPkg.isUpcomingHero) : false,
         images: imagesArray,
         image: imagesArray[0],
         itineraries: editingPkg?.itineraries || [{ dayNumber: 1, title: 'Day 1 Sacred Journey', description: 'Sightseeing and holy temple darshan.' }],
@@ -411,12 +490,18 @@ export default function ToursView() {
       // Batch filter matching
       const count = getBatchCount(pkg);
       let matchesBatch = true;
+      if (batchFilter === 'upcoming_hero') matchesBatch = Boolean(pkg.isUpcomingHero);
       if (batchFilter === 'with_batches') matchesBatch = count > 0;
       if (batchFilter === 'no_batches') matchesBatch = count === 0;
 
       return matchesSearch && matchesBatch;
     });
   }, [packages, searchQuery, batchFilter, getBatchCount]);
+
+  // Upcoming hero count
+  const upcomingHeroCount = useMemo(() => {
+    return packages.filter(p => Boolean(p.isUpcomingHero)).length;
+  }, [packages]);
 
   // Overall totals
   const totalBatches = useMemo(() => {
@@ -506,6 +591,18 @@ export default function ToursView() {
               All ({packages.length})
             </button>
             <button
+              onClick={() => setBatchFilter('upcoming_hero')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                batchFilter === 'upcoming_hero'
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xs'
+                  : 'text-[#77839A] hover:text-[#E86D24]'
+              }`}
+              title="Show only tours selected for homepage upcoming trips"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>In Upcoming ({upcomingHeroCount})</span>
+            </button>
+            <button
               onClick={() => setBatchFilter('with_batches')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 batchFilter === 'with_batches'
@@ -551,6 +648,23 @@ export default function ToursView() {
         </div>
       </div>
 
+      {/* Status Feedback Toast */}
+      {statusFeedback && (
+        <div className={`p-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 shadow-2xs transition-all ${
+          statusFeedback.type === 'success'
+            ? 'bg-amber-50 text-amber-900 border border-amber-200'
+            : 'bg-blue-50 text-blue-900 border border-blue-200'
+        }`}>
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>{statusFeedback.message}</span>
+          </div>
+          <button onClick={() => setStatusFeedback(null)} className="p-1 hover:text-amber-950">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* ─── VIEW 1: CLEAN MINIMAL GRID OF CARDS ──────────────────────────── */}
       {viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -578,9 +692,17 @@ export default function ToursView() {
                     {/* Duration & Status Badges */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#EDF3FF] text-[#3569F6] border border-[#D3E2FE]">
-                          {pkg.durationDays || pkg.duration_days || 1}D / {pkg.durationNights || pkg.duration_nights || 0}N
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#EDF3FF] text-[#3569F6] border border-[#D3E2FE]">
+                            {pkg.durationDays || pkg.duration_days || 1}D / {pkg.durationNights || pkg.duration_nights || 0}N
+                          </span>
+                          {pkg.isUpcomingHero && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                              <Sparkles className="w-2.5 h-2.5 text-amber-600 fill-amber-600" />
+                              <span>Upcoming</span>
+                            </span>
+                          )}
+                        </div>
 
                         <div className="flex items-center gap-1">
                           <button
@@ -629,31 +751,52 @@ export default function ToursView() {
                   </div>
                 </div>
 
-                {/* Card Footer: Departure Batches & Quick Actions */}
-                <div className="bg-[#FAFBFD] border-t border-[#E8ECF4] px-4 py-3 flex items-center justify-between gap-2">
-                  {/* Batch Status Pill */}
+                {/* Card Footer: 1-Click Upcoming Hero Button, Departure Batches & Quick Actions */}
+                <div className="bg-[#FAFBFD] border-t border-[#E8ECF4] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  {/* 1-Click Upcoming Carousel Toggle */}
                   <button
-                    onClick={() => handleOpenManageBatches(pkg)}
+                    onClick={() => handleToggleUpcomingHero(pkg)}
+                    disabled={toggleLoadingId === (pkg._id || pkg.id || pkg.slug)}
+                    title={
+                      pkg.isUpcomingHero
+                        ? "Click to remove from Homepage Upcoming Carousel"
+                        : "Click to feature in Homepage Upcoming Carousel"
+                    }
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      dateCount > 0
-                        ? 'bg-[#E7F7F2] text-[#12A879] border border-[#BDEBDC] hover:bg-[#d8f4ea]'
-                        : 'bg-[#FFF8F5] text-amber-800 border border-amber-200 hover:bg-amber-100'
+                      pkg.isUpcomingHero
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xs hover:from-amber-600 hover:to-orange-600'
+                        : 'bg-white text-[#77839A] hover:text-[#E86D24] border border-[#E8ECF4] hover:border-orange-300 hover:bg-orange-50/50'
                     }`}
                   >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{dateCount > 0 ? `${dateCount} Batches Scheduled` : '+ Add Departure Dates'}</span>
+                    <Sparkles className={`w-3.5 h-3.5 ${pkg.isUpcomingHero ? 'text-yellow-200 fill-yellow-200' : 'text-gray-400'}`} />
+                    <span>{pkg.isUpcomingHero ? '★ In Upcoming' : '+ Add to Upcoming'}</span>
                   </button>
 
-                  {/* Preview on live customer site */}
-                  <a
-                    href={`https://www.aarambhatravels.in/tours-travels/${pkg.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-1.5 text-[#77839A] hover:text-[#101F40] hover:bg-white rounded-lg transition-colors border border-transparent hover:border-[#E8ECF4]"
-                    title="View on Customer Website"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <div className="flex items-center gap-1.5">
+                    {/* Batch Status Pill */}
+                    <button
+                      onClick={() => handleOpenManageBatches(pkg)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        dateCount > 0
+                          ? 'bg-[#E7F7F2] text-[#12A879] border border-[#BDEBDC] hover:bg-[#d8f4ea]'
+                          : 'bg-[#FFF8F5] text-amber-800 border border-amber-200 hover:bg-amber-100'
+                      }`}
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>{dateCount > 0 ? `${dateCount} Batches` : '+ Dates'}</span>
+                    </button>
+
+                    {/* Preview on live customer site */}
+                    <a
+                      href={`https://www.aarambhatravels.in/tours-travels/${pkg.slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 text-[#77839A] hover:text-[#101F40] hover:bg-white rounded-lg transition-colors border border-transparent hover:border-[#E8ECF4]"
+                      title="View on Customer Website"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                 </div>
               </div>
             );
@@ -671,6 +814,7 @@ export default function ToursView() {
                   <th className="py-3 px-4">Total Price</th>
                   <th className="py-3 px-4">Deposit</th>
                   <th className="py-3 px-4 text-center">Departure Batches</th>
+                  <th className="py-3 px-4 text-center">Upcoming Hero</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -722,6 +866,23 @@ export default function ToursView() {
                         >
                           <Calendar className="w-3 h-3" />
                           <span>{dateCount} Dates</span>
+                        </button>
+                      </td>
+
+                      {/* 1-Click Upcoming Carousel Toggle */}
+                      <td className="py-3 px-4 text-center">
+                        <button
+                          onClick={() => handleToggleUpcomingHero(pkg)}
+                          disabled={toggleLoadingId === (pkg._id || pkg.id || pkg.slug)}
+                          title={pkg.isUpcomingHero ? "Click to remove from Homepage Upcoming Carousel" : "Click to feature in Homepage Upcoming Carousel"}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                            pkg.isUpcomingHero
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xs hover:from-amber-600 hover:to-orange-600'
+                              : 'bg-white text-[#77839A] hover:text-[#E86D24] border border-[#E8ECF4] hover:border-orange-300 hover:bg-orange-50/50'
+                          }`}
+                        >
+                          <Sparkles className={`w-3 h-3 ${pkg.isUpcomingHero ? 'text-yellow-200 fill-yellow-200' : 'text-gray-400'}`} />
+                          <span>{pkg.isUpcomingHero ? '★ In Upcoming' : '+ Add'}</span>
                         </button>
                       </td>
 

@@ -131,6 +131,53 @@ interface EpicHeroShowcaseProps {
   packages?: TourPackage[];
 }
 
+// Helper to convert any TourPackage into a HeroSlideItem
+function convertPackageToHeroSlide(pkg: TourPackage, fallbackSlide?: HeroSlideItem): HeroSlideItem {
+  const upcomingBatch = getUpcomingBatchInfo(pkg.batchDates, pkg.durationDays);
+  let dateLabel = fallbackSlide?.defaultDate || 'Upcoming Departures';
+  if (upcomingBatch?.label) {
+    dateLabel = upcomingBatch.label;
+  } else if (pkg.batchDates && pkg.batchDates.length > 0 && pkg.batchDates[0]?.label) {
+    dateLabel = pkg.batchDates[0].label;
+  } else if (pkg.datesLabel) {
+    dateLabel = pkg.datesLabel;
+  }
+
+  const image = fallbackSlide?.image || pkg.image || '/images/tours/card_omkareshwar_temple.jpg';
+  const cardImage = fallbackSlide?.cardImage || (Array.isArray(pkg.gallery) && pkg.gallery[0]) || image;
+
+  const titleParts = (pkg.title || '').split(/[–|-]/);
+  const mainName = fallbackSlide?.headingHighlight || titleParts[0]?.trim() || pkg.destination || 'Sacred Pilgrimage';
+  const subDestinations = fallbackSlide?.subDestinations || (
+    pkg.sites && pkg.sites.length > 0 
+      ? pkg.sites.slice(0, 3).join('  •  ')
+      : (pkg.subtitle || pkg.destination || 'Holy Dham Darshan')
+  );
+
+  return {
+    id: fallbackSlide?.id || pkg.slug || pkg.id,
+    image,
+    cardImage,
+    tag: fallbackSlide?.tag || `${pkg.durationDays || 3} DAYS • ${pkg.state?.toUpperCase() || 'SACRED YATRA'}`,
+    headingPrefix: fallbackSlide?.headingPrefix || 'Sacred Pilgrimage to',
+    headingHighlight: mainName,
+    subDestinations,
+    cardTitle: fallbackSlide?.cardTitle || mainName,
+    cardTag: fallbackSlide?.cardTag || (pkg.durationLabel || `${pkg.durationDays}D / ${pkg.durationNights}N Yatra`),
+    title: pkg.title || fallbackSlide?.title || 'Pilgrimage Tour',
+    subtitle: pkg.overview || pkg.subtitle || fallbackSlide?.subtitle || 'Divine journey to sacred pilgrimage sites.',
+    slug: pkg.slug || fallbackSlide?.slug || '',
+    price: pkg.priceDisplay
+      ? pkg.priceDisplay.replace(' per person', '')
+      : (fallbackSlide?.price || `₹${(pkg.basePrice || 6499).toLocaleString('en-IN')}`),
+    deposit: pkg.advanceLabel
+      ? pkg.advanceLabel.replace(' Advance', '')
+      : (fallbackSlide?.deposit || `₹${(pkg.depositPrice || 1999).toLocaleString('en-IN')}`),
+    defaultDate: dateLabel,
+    upcomingBatch,
+  };
+}
+
 export default function EpicHeroShowcase({ packages: initialPackages }: EpicHeroShowcaseProps = {}) {
   const router = useRouter();
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -160,6 +207,44 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
 
   // Dynamically merge live packages from backend into the hero slides
   const heroSlides = useMemo(() => {
+    // 1. Check for packages explicitly toggled in Admin Panel (isUpcomingHero === true or local storage sync)
+    const upcomingSelectedPackages = livePackages.filter((p) => {
+      if (!p) return false;
+      if (p.isUpcomingHero === true) return true;
+      if (typeof window !== 'undefined') {
+        try {
+          const stored = localStorage.getItem(`aarambha_upcoming_hero_${p.slug || p.id}`);
+          if (stored === 'true') return true;
+        } catch (_e) {}
+      }
+      return false;
+    });
+
+    // 2. If admin has toggled packages to show in upcoming hero, prioritize them
+    if (upcomingSelectedPackages.length > 0) {
+      const selectedSlides = upcomingSelectedPackages.map((pkg) => {
+        const fallback = DEFAULT_HERO_SLIDES.find(
+          (s) => s.slug === pkg.slug || pkg.slug?.includes(s.id) || s.id.includes(pkg.slug)
+        );
+        return convertPackageToHeroSlide(pkg, fallback);
+      });
+
+      // Ensure at least 3 slides exist for the horizontal carousel view
+      if (selectedSlides.length < 3) {
+        const remainingDefaultSlides = DEFAULT_HERO_SLIDES.filter(
+          (defSlide) => !selectedSlides.some((sel) => sel.slug === defSlide.slug || sel.id === defSlide.id)
+        ).map((defaultSlide) => {
+          const match = livePackages.find((p) => p && (p.slug === defaultSlide.slug || p.id === defaultSlide.id));
+          return match ? convertPackageToHeroSlide(match, defaultSlide) : defaultSlide;
+        });
+
+        return [...selectedSlides, ...remainingDefaultSlides];
+      }
+
+      return selectedSlides;
+    }
+
+    // 3. Fallback: If no packages are explicitly toggled, use default hero slides merged with live packages
     return DEFAULT_HERO_SLIDES.map((defaultSlide) => {
       const match = livePackages.find((p) => {
         if (!p) return false;
@@ -204,31 +289,7 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
       });
 
       if (!match) return defaultSlide;
-
-      const upcomingBatch = getUpcomingBatchInfo(match.batchDates, match.durationDays);
-
-      // Formatted date label from real batch or fallback
-      let dateLabel = defaultSlide.defaultDate;
-      if (upcomingBatch?.label) {
-        dateLabel = upcomingBatch.label;
-      } else if (match.batchDates && match.batchDates.length > 0 && match.batchDates[0]?.label) {
-        dateLabel = match.batchDates[0].label;
-      }
-
-      return {
-        ...defaultSlide,
-        title: match.title || defaultSlide.title,
-        subtitle: match.overview || match.subtitle || defaultSlide.subtitle,
-        slug: match.slug || defaultSlide.slug,
-        price: match.priceDisplay
-          ? match.priceDisplay.replace(' per person', '')
-          : `₹${match.basePrice ? match.basePrice.toLocaleString('en-IN') : defaultSlide.price}`,
-        deposit: match.advanceLabel
-          ? match.advanceLabel.replace(' Advance', '')
-          : `₹${match.depositPrice ? match.depositPrice.toLocaleString('en-IN') : defaultSlide.deposit}`,
-        defaultDate: dateLabel,
-        upcomingBatch,
-      };
+      return convertPackageToHeroSlide(match, defaultSlide);
     });
   }, [livePackages]);
 

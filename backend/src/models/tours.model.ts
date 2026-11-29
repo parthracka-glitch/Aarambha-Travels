@@ -73,6 +73,7 @@ export interface ITourPackage extends Document {
   destination?: string;
   state?: string;
   isActive: boolean;
+  isUpcomingHero?: boolean;
   images: string[];
   sites?: string[];
   inclusions: string[];
@@ -98,6 +99,7 @@ const TourPackageSchema = new Schema<ITourPackage>({
   destination: { type: String },
   state: { type: String },
   isActive: { type: Boolean, default: true },
+  isUpcomingHero: { type: Boolean, default: false },
   images: [{ type: String }],
   sites: [{ type: String }],
   inclusions: [{ type: String }],

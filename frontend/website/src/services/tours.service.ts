@@ -116,6 +116,7 @@ export function formatTourPackageFromApi(apiPkg: any, fallback?: TourPackage): T
     rating: apiPkg.rating ?? match?.rating ?? 4.9,
     reviewsCount: apiPkg.reviewsCount ?? match?.reviewsCount ?? 120,
     featured: apiPkg.featured ?? match?.featured ?? true,
+    isUpcomingHero: apiPkg.isUpcomingHero !== undefined ? Boolean(apiPkg.isUpcomingHero) : Boolean(match?.isUpcomingHero),
     image,
     gallery,
     sites,
