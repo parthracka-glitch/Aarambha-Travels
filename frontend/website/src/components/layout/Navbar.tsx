@@ -29,9 +29,21 @@ export default function Navbar({ vertical = 'home' }: { vertical?: 'tours' | 'fl
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   const [settings, setSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
+  const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const router = useRouter();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 40);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const isDarkHero = vertical === 'home' && pathname === '/' && !scrolled;
 
   const loadSettings = useCallback(() => {
     fetchLivePublicSettings(true).then((data) => {
@@ -103,13 +115,25 @@ export default function Navbar({ vertical = 'home' }: { vertical?: 'tours' | 'fl
 
   return (
     <>
-      <header className="w-full fixed top-0 left-0 right-0 z-50 bg-[#FCFAF6]/95 backdrop-blur-md border-b border-[#EDE2D0] h-[66px] transition-colors select-none font-sans">
+      <header
+        className={`w-full fixed top-0 left-0 right-0 z-50 transition-all duration-300 select-none font-sans ${
+          isDarkHero
+            ? 'bg-gradient-to-b from-black/80 via-black/40 to-transparent border-b border-white/10 h-[72px] text-white'
+            : 'bg-[#FCFAF6]/95 backdrop-blur-md border-b border-[#EDE2D0] h-[66px] text-[#493B34]'
+        }`}
+      >
         <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           
           {/* ─── BRAND LOGO ────────────────────────── */}
           <div className="flex items-center shrink-0">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl overflow-hidden bg-white border border-[#EDE2D0] p-1 shrink-0 flex items-center justify-center group-hover:border-[#C65A2E]/40 transition-colors shadow-2xs">
+              <div
+                className={`w-9 h-9 rounded-xl overflow-hidden p-1 shrink-0 flex items-center justify-center transition-colors shadow-2xs ${
+                  isDarkHero
+                    ? 'bg-white/10 border border-white/20 backdrop-blur-xs group-hover:border-[#FF7A29]/60'
+                    : 'bg-white border border-[#EDE2D0] group-hover:border-[#C65A2E]/40'
+                }`}
+              >
                 <img
                   src="/images/aarambha_logo.png"
                   alt="Aarambha Travels Logo"
@@ -120,11 +144,15 @@ export default function Navbar({ vertical = 'home' }: { vertical?: 'tours' | 'fl
                 />
               </div>
               <div className="flex flex-col justify-center">
-                <span className="text-[17px] font-bold tracking-tight text-[#493B34] leading-tight flex items-center gap-1">
-                  <span>आरंभ</span>
-                  <span className="font-semibold text-[#C65A2E]">Travels</span>
+                <span className="text-[17px] font-bold tracking-tight leading-tight flex items-center gap-1">
+                  <span className={isDarkHero ? 'text-white' : 'text-[#493B34]'}>आरंभ</span>
+                  <span className={`font-semibold ${isDarkHero ? 'text-[#FF7A29]' : 'text-[#C65A2E]'}`}>Travels</span>
                 </span>
-                <span className="text-[10px] text-[#756B63] tracking-normal leading-none mt-0.5 font-medium">
+                <span
+                  className={`text-[10px] tracking-normal leading-none mt-0.5 font-medium ${
+                    isDarkHero ? 'text-white/60' : 'text-[#756B63]'
+                  }`}
+                >
                   Pilgrimages &amp; Fleet Rentals
                 </span>
               </div>
@@ -134,62 +162,89 @@ export default function Navbar({ vertical = 'home' }: { vertical?: 'tours' | 'fl
           {/* ─── MINIMAL DESKTOP NAVIGATION LINKS ─────────────────── */}
           <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-[14px]">
             <Link
-              href="/tours-travels"
+              href="/"
               className={`transition-colors py-1 ${
-                isToursActive
+                isDarkHero
+                  ? 'text-white font-medium relative after:content-[""] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[#FF7A29]'
+                  : pathname === '/'
                   ? 'text-[#C65A2E] font-semibold'
                   : 'text-[#493B34] hover:text-[#C65A2E]'
               }`}
             >
-              Spiritual Tours
+              Home
             </Link>
 
             <Link
-              href="/bus-rentals"
+              href="/tours-travels"
               className={`transition-colors py-1 ${
-                isBusActive
+                isDarkHero
+                  ? isToursActive
+                    ? 'text-[#FF7A29] font-semibold'
+                    : 'text-white/80 hover:text-white'
+                  : isToursActive
                   ? 'text-[#C65A2E] font-semibold'
                   : 'text-[#493B34] hover:text-[#C65A2E]'
               }`}
             >
-              Bus Rentals
+              Packages
             </Link>
 
             <Link
               href="/car-rentals"
               className={`transition-colors py-1 ${
-                isCarActive
+                isDarkHero
+                  ? isCarActive
+                    ? 'text-[#FF7A29] font-semibold'
+                    : 'text-white/80 hover:text-white'
+                  : isCarActive
                   ? 'text-[#C65A2E] font-semibold'
                   : 'text-[#493B34] hover:text-[#C65A2E]'
               }`}
             >
-              Self-Drive Cars
+              Our Fleet
             </Link>
 
             <Link
               href="/faq"
               className={`transition-colors py-1 ${
-                isFaqActive
+                isDarkHero
+                  ? isFaqActive
+                    ? 'text-[#FF7A29] font-semibold'
+                    : 'text-white/80 hover:text-white'
+                  : isFaqActive
                   ? 'text-[#C65A2E] font-semibold'
                   : 'text-[#493B34] hover:text-[#C65A2E]'
               }`}
             >
-              Help &amp; FAQ
+              About
             </Link>
-          </nav>
 
-          {/* ─── RIGHT ACTION AREA ──────────────── */}
-          <div className="hidden md:flex items-center gap-3 shrink-0">
-            
-            {/* Phone Helpline */}
             <a
               href={`https://wa.me/${(settings.contact_phone || '+91 90676 17451').replace(/[^0-9]/g, '').startsWith('91') ? (settings.contact_phone || '+91 90676 17451').replace(/[^0-9]/g, '') : '91' + (settings.contact_phone || '+91 90676 17451').replace(/[^0-9]/g, '')}?text=Hello%20Aarambha%20Travels,%20I%20would%20like%20to%20inquire%20about%20a%20booking.`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] text-[#493B34] hover:text-[#C65A2E] transition-colors font-medium"
+              className={`transition-colors py-1 ${
+                isDarkHero ? 'text-white/80 hover:text-white' : 'text-[#493B34] hover:text-[#C65A2E]'
+              }`}
+            >
+              Contact
+            </a>
+          </nav>
+
+          {/* ─── RIGHT ACTION AREA ──────────────── */}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            
+            {/* Phone Helpline on Tablet+ */}
+            <a
+              href={`https://wa.me/${(settings.contact_phone || '+91 90676 17451').replace(/[^0-9]/g, '').startsWith('91') ? (settings.contact_phone || '+91 90676 17451').replace(/[^0-9]/g, '') : '91' + (settings.contact_phone || '+91 90676 17451').replace(/[^0-9]/g, '')}?text=Hello%20Aarambha%20Travels,%20I%20would%20like%20to%20inquire%20about%20a%20booking.`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] transition-colors font-medium ${
+                isDarkHero ? 'text-white/85 hover:text-[#FF7A29]' : 'text-[#493B34] hover:text-[#C65A2E]'
+              }`}
               title="Direct WhatsApp & Phone Helpline"
             >
-              <Phone className="w-3.5 h-3.5 text-[#C65A2E]" />
+              <Phone className={`w-3.5 h-3.5 ${isDarkHero ? 'text-[#FF7A29]' : 'text-[#C65A2E]'}`} />
               <span>{settings.contact_phone || '+91 90676 17451'}</span>
             </a>
 
@@ -197,40 +252,47 @@ export default function Navbar({ vertical = 'home' }: { vertical?: 'tours' | 'fl
             {!user && (
               <Link
                 href="/login"
-                className="px-3 py-1.5 text-[13px] font-medium text-[#493B34] hover:text-[#C65A2E] hover:bg-[#EDE2D0]/30 rounded-md transition-colors"
+                className={`hidden sm:inline-block px-3 py-1.5 text-[13px] font-medium rounded-md transition-colors ${
+                  isDarkHero
+                    ? 'text-white/90 hover:text-white hover:bg-white/10'
+                    : 'text-[#493B34] hover:text-[#C65A2E] hover:bg-[#EDE2D0]/30'
+                }`}
               >
                 Sign In
               </Link>
             )}
 
-            {/* Primary Action Button */}
-            <Link
-              href="/tours-travels"
-              className="px-4.5 py-2 rounded-xl text-[13px] font-semibold text-white bg-[#C65A2E] hover:bg-[#B24E25] transition-all shadow-xs flex items-center gap-1.5"
-            >
-              <span>Explore Tours</span>
-              <span>&rarr;</span>
-            </Link>
-
-            {/* If Logged In: Sleek User Profile Pill & Dropdown */}
+            {/* If Logged In: User Profile Dropdown */}
             {user && (
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                  className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-white hover:bg-[#EDE2D0]/40 border border-[#EDE2D0] transition-all cursor-pointer group"
+                  className={`flex items-center gap-2 px-2.5 py-1 rounded-full border transition-all cursor-pointer group ${
+                    isDarkHero
+                      ? 'bg-black/30 hover:bg-black/50 border-white/20'
+                      : 'bg-white hover:bg-[#EDE2D0]/40 border-[#EDE2D0]'
+                  }`}
                 >
-                  <div className="w-7 h-7 rounded-full bg-[#C65A2E] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                  <div className="w-7 h-7 rounded-full bg-[#FF7A29] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
                     {initials}
                   </div>
-                  <span className="text-[13px] font-medium text-[#493B34] max-w-[90px] truncate">
+                  <span
+                    className={`text-[13px] font-medium max-w-[90px] truncate ${
+                      isDarkHero ? 'text-white' : 'text-[#493B34]'
+                    }`}
+                  >
                     {user.name.split(' ')[0]}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#756B63] group-hover:text-[#493B34] transition-transform duration-150" />
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                      isDarkHero ? 'text-white/70 group-hover:text-white' : 'text-[#756B63] group-hover:text-[#493B34]'
+                    }`}
+                  />
                 </button>
 
                 {/* Profile Dropdown Menu */}
                 {profileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-[#EDE2D0] z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="absolute right-0 mt-2 w-64 bg-white text-[#493B34] rounded-xl shadow-xl border border-[#EDE2D0] z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
                     
                     {/* User Info Header */}
                     <div className="px-4 py-3 bg-[#FCFAF6] border-b border-[#EDE2D0]">
@@ -300,16 +362,20 @@ export default function Navbar({ vertical = 'home' }: { vertical?: 'tours' | 'fl
               </div>
             )}
 
-          </div>
+            {/* ─── SLEEK ROUND HAMBURGER BUTTON (Reference Design Match) ─── */}
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation ${
+                isDarkHero
+                  ? 'border border-white/20 bg-white/5 hover:bg-white/15 text-white'
+                  : 'border border-[#EDE2D0] bg-[#FCFAF6] hover:bg-[#F8EFEA] text-[#493B34]'
+              }`}
+              aria-label="Toggle Navigation Menu"
+            >
+              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
 
-          {/* ─── MOBILE HAMBURGER BUTTON ──────────────────────────────── */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden min-w-[42px] min-h-[42px] p-2 flex items-center justify-center rounded-xl bg-[#FCFAF6] text-[#493B34] border border-[#EDE2D0] transition-transform active:scale-95 cursor-pointer hover:bg-[#F8EFEA] touch-manipulation"
-            aria-label="Toggle Navigation Menu"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          </div>
 
         </div>
 

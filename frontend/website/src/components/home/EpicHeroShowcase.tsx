@@ -3,13 +3,14 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Compass,
   ArrowRight,
   ShieldCheck,
-  CheckCircle2,
+  Star,
+  Users,
   ChevronLeft,
   ChevronRight,
-  Star,
+  Calendar,
+  Play,
   Sparkles,
 } from 'lucide-react';
 import { TourPackage } from '@/constants/toursData';
@@ -17,46 +18,114 @@ import { fetchLiveTourPackages } from '@/services/tours.service';
 import { useAutoRefresh } from '@/hooks/useRealtimeSync';
 import { getUpcomingBatchInfo, UpcomingBatchInfo } from '@/utils/upcomingBatches';
 
-const DEFAULT_HERO_SLIDES = [
+export interface HeroSlideItem {
+  id: string;
+  image: string;
+  cardImage: string;
+  tag: string;
+  headingPrefix: string;
+  headingHighlight: string;
+  subDestinations: string;
+  cardTitle: string;
+  cardTag: string;
+  title: string;
+  subtitle: string;
+  slug: string;
+  price: string;
+  deposit: string;
+  defaultDate: string;
+  upcomingBatch?: UpcomingBatchInfo;
+}
+
+const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
   {
     id: 'mumbai-ujjain',
-    image: '/images/tours/mumbai_ujjain_omkareshwar_tour.jpg',
-    badge: '✨ Special Spiritual Yatra • 3D / 1N',
-    label: 'Mumbai to Ujjain Mahakal',
-    tag: 'Ujjain, Omkareshwar & Maheshwar',
+    image: '/images/tours/hero_maheshwar_ujjain_sunset.jpg',
+    cardImage: '/images/tours/card_ujjain_mahakal.jpg',
+    tag: 'SPIRITUAL JOURNEYS',
+    headingPrefix: 'Mumbai to Ujjain',
+    headingHighlight: 'Mahakal',
+    subDestinations: 'Omkareshwar  •  Jyotirlinga  •  Maheshwar',
+    cardTitle: 'Ujjain Mahakal Yatra',
+    cardTag: 'Spiritual Bliss Awaits',
     title: 'Mumbai to Ujjain Mahakal | Omkareshwar Jyotirlinga | Maheshwar',
-    subtitle: 'Special 2026 spiritual pilgrimage from Mumbai covering Ujjain Mahakaleshwar Jyotirlinga, Mahakal Corridor, Kaal Bhairav, Omkareshwar Jyotirlinga, Mamleshwar, and historic Maheshwar Rajwada.',
+    subtitle: 'A divine journey to the sacred cities of faith and peace. Experience holy Bhasma Aarti, Mahakal Corridor, and sacred Narmada Ghats.',
     slug: 'mumbai-ujjain-mahakal-omkareshwar-maheshwar',
     price: '₹7,499',
     deposit: '₹2,999',
+    defaultDate: '16 Oct – 19 Oct',
+  },
+  {
+    id: 'kedarnath-trip',
+    image: '/images/tours/card_kedarnath_himalayas.jpg',
+    cardImage: '/images/tours/card_kedarnath_himalayas.jpg',
+    tag: 'HIMALAYAN PILGRIMAGE',
+    headingPrefix: 'Divine Yatra to',
+    headingHighlight: 'Kedarnath',
+    subDestinations: 'Rishikesh  •  Guptkashi  •  Tungnath',
+    cardTitle: 'Kedarnath Yatra',
+    cardTag: 'Divine Journey',
+    title: 'Divine Himalayan Kedarnath Yatra | Valley of Gods',
+    subtitle: 'Sacred pilgrimage to the highest Jyotirlinga of Lord Shiva amidst breathtaking snow-capped Himalayan peaks and divine serenity.',
+    slug: 'krishna-yatra-vrindavan-mathura-khatu-shyam-ujjain',
+    price: '₹11,999',
+    deposit: '₹2,999',
+    defaultDate: '23 Oct – 26 Oct',
+  },
+  {
+    id: 'omkareshwar-trip',
+    image: '/images/tours/card_omkareshwar_temple.jpg',
+    cardImage: '/images/tours/card_omkareshwar_temple.jpg',
+    tag: 'SACRED NARMADA YATRA',
+    headingPrefix: 'Holy Darshan of',
+    headingHighlight: 'Omkareshwar',
+    subDestinations: 'Mamleshwar  •  Mandhata Island  •  Maheshwar Fort',
+    cardTitle: 'Omkareshwar Yatra',
+    cardTag: 'Peace in Devotion',
+    title: 'Omkareshwar Jyotirlinga & Maheshwar Rajwada Pilgrimage',
+    subtitle: 'Seek inner peace on the sacred Om-shaped Mandhata island surrounded by the holy waters and temple bells of river Narmada.',
+    slug: '3-jyotirlinga-yatra-ujjain-omkareshwar-ghrishneshwar',
+    price: '₹6,499',
+    deposit: '₹1,999',
+    defaultDate: '30 Oct – 02 Nov',
+  },
+  {
+    id: 'somnath-girnar',
+    image: '/images/tours/card_somnath_temple.jpg',
+    cardImage: '/images/tours/card_somnath_temple.jpg',
+    tag: 'COASTAL JYOTIRLINGA',
+    headingPrefix: 'Pune to Girnar &',
+    headingHighlight: 'Somnath',
+    subDestinations: 'Dwarkadhish  •  Bet Dwarka  •  Statue of Unity',
+    cardTitle: 'Somnath & Dwarka',
+    cardTag: 'Sacred Coast Pilgrimage',
+    title: 'Pune to Girnar Mountain | Dwarka & Somnath Jyotirlinga',
+    subtitle: 'Sacred coastal pilgrimage covering divine Girnar Mountain, holy Dwarkadhish temple, Somnath Jyotirlinga & the Statue of Unity.',
+    slug: 'pune-to-girnar-dwarka-somnath-jyotirlinga',
+    price: '₹11,999',
+    deposit: '₹2,999',
+    defaultDate: '06 Nov – 11 Nov',
   },
   {
     id: 'sanwaliya-seth',
     image: '/images/tours/khatu_shyam_salasar_tour.jpg',
-    badge: '🌸 Divine Miracles Yatra • 4D / 3N',
-    label: 'Sanwaliya Seth Yatra',
-    tag: 'Salasar & Khatu Shyam',
-    title: 'Pune to Sanwaliya Seth | Salasar Balaji | Khatu Shyam',
-    subtitle: 'Seek sacred blessings at Khatu Shyam Baba, miraculous Sanwaliya Seth Mandir, and holy Salasar Balaji Dham in 2×2 AC Sleeper Coach.',
+    cardImage: '/images/tours/khatu_shyam_salasar_tour.jpg',
+    tag: 'DIVINE BLESSINGS YATRA',
+    headingPrefix: 'Pune to Sanwaliya &',
+    headingHighlight: 'Khatu Shyam',
+    subDestinations: 'Salasar Balaji  •  Sanwaliya Seth  •  Khatu Dham',
+    cardTitle: 'Sanwaliya & Salasar',
+    cardTag: 'Miraculous Darshan',
+    title: 'Pune to Sanwaliya Seth | Salasar Balaji | Khatu Shyam Baba',
+    subtitle: 'Receive miraculous divine blessings at holy Khatu Shyam Baba, Sanwaliya Seth Mandir, and revered Salasar Balaji Dham in AC coach.',
     slug: 'pune-to-sanwaliya-seth---khatu-shyam-babaujjain-mahakal',
     price: '₹7,999',
     deposit: '₹1,999',
-  },
-  {
-    id: 'girnar-trip',
-    image: '/images/tours/somnath_jyotirlinga_temple.jpg',
-    badge: '⛰️ Sacred Mountain Pilgrimage • 6 Days',
-    label: 'Girnar Mountain Yatra',
-    tag: 'Dwarka & Somnath Jyotirlinga',
-    title: 'Pune to Girnar Mountain | Dwarka & Somnath Jyotirlinga',
-    subtitle: 'Sacred spiritual yatra covering holy Girnar Mountain, Dwarkadhish, Bet Dwarka, Somnath Jyotirlinga, Nageshwar & Statue of Unity.',
-    slug: 'pune-to-girnar-dwarka-somnath-jyotirlinga',
-    price: '₹11,999',
-    deposit: '₹2,999',
+    defaultDate: '14 Nov – 18 Nov',
   },
 ];
 
-const AUTO_SCROLL_DURATION = 5500; // 5.5 seconds per slide
+const AUTO_SCROLL_DURATION = 4500; // 4.5 seconds per slide transition
 
 interface EpicHeroShowcaseProps {
   packages?: TourPackage[];
@@ -64,11 +133,13 @@ interface EpicHeroShowcaseProps {
 
 export default function EpicHeroShowcase({ packages: initialPackages }: EpicHeroShowcaseProps = {}) {
   const router = useRouter();
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [carouselStartIndex, setCarouselStartIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [livePackages, setLivePackages] = useState<TourPackage[]>(initialPackages || []);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Sync with live packages from database / backend
   const loadPackages = useCallback(() => {
     fetchLiveTourPackages(true).then((pkgs) => {
       if (Array.isArray(pkgs) && pkgs.length > 0) {
@@ -87,30 +158,46 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
 
   useAutoRefresh(loadPackages, ['TOURS_UPDATED'], 8000);
 
-  // Dynamically merge live packages from DB into the hero carousel slides
+  // Dynamically merge live packages from backend into the hero slides
   const heroSlides = useMemo(() => {
     return DEFAULT_HERO_SLIDES.map((defaultSlide) => {
       const match = livePackages.find((p) => {
         if (!p) return false;
         if (defaultSlide.id === 'mumbai-ujjain') {
           return (
-            p.slug.includes('mumbai-ujjain') ||
-            p.id.includes('mumbai-ujjain') ||
+            p.slug?.includes('mumbai-ujjain') ||
+            p.id?.includes('mumbai-ujjain') ||
             (p.title?.toLowerCase().includes('mumbai') && p.title?.toLowerCase().includes('ujjain'))
+          );
+        }
+        if (defaultSlide.id === 'kedarnath-trip') {
+          return (
+            p.slug?.includes('krishna') ||
+            p.slug?.includes('kedarnath') ||
+            p.title?.toLowerCase().includes('vrindavan') ||
+            p.title?.toLowerCase().includes('kedarnath')
+          );
+        }
+        if (defaultSlide.id === 'omkareshwar-trip') {
+          return (
+            p.slug?.includes('jyotirlinga-yatra') ||
+            p.title?.toLowerCase().includes('3 jyotirlinga') ||
+            p.title?.toLowerCase().includes('omkareshwar')
+          );
+        }
+        if (defaultSlide.id === 'somnath-girnar') {
+          return (
+            p.slug?.includes('girnar') ||
+            p.id === 'girnar-trip' ||
+            p.title?.toLowerCase().includes('girnar') ||
+            p.title?.toLowerCase().includes('somnath')
           );
         }
         if (defaultSlide.id === 'sanwaliya-seth') {
           return (
-            p.slug.includes('sanwaliya') ||
+            p.slug?.includes('sanwaliya') ||
             p.id === 'sanwaliya-seth' ||
             p.title?.toLowerCase().includes('sanwaliya')
-          );
-        }
-        if (defaultSlide.id === 'girnar-trip') {
-          return (
-            p.slug.includes('girnar') ||
-            p.id === 'girnar-trip' ||
-            p.title?.toLowerCase().includes('girnar')
           );
         }
         return false;
@@ -118,29 +205,34 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
 
       if (!match) return defaultSlide;
 
-      const finalImage =
-        defaultSlide.id === 'girnar-trip' && (!match?.image || match.image.includes('unsplash') || match.image.includes('himalayan'))
-          ? '/images/tours/somnath_jyotirlinga_temple.jpg'
-          : (match?.image || defaultSlide.image);
+      const upcomingBatch = getUpcomingBatchInfo(match.batchDates, match.durationDays);
 
-      const upcomingBatch = match ? getUpcomingBatchInfo(match.batchDates, match.durationDays) : undefined;
+      // Formatted date label from real batch or fallback
+      let dateLabel = defaultSlide.defaultDate;
+      if (upcomingBatch?.label) {
+        dateLabel = upcomingBatch.label;
+      } else if (match.batchDates && match.batchDates.length > 0 && match.batchDates[0]?.label) {
+        dateLabel = match.batchDates[0].label;
+      }
 
       return {
         ...defaultSlide,
-        title: match?.title || defaultSlide.title,
-        subtitle: match?.subtitle || match?.overview || defaultSlide.subtitle,
-        slug: match?.slug || defaultSlide.slug,
-        price: match?.priceDisplay ? match.priceDisplay.replace(' per person', '') : `₹${match?.basePrice ? match.basePrice.toLocaleString('en-IN') : defaultSlide.price}`,
-        deposit: match?.advanceLabel
+        title: match.title || defaultSlide.title,
+        subtitle: match.overview || match.subtitle || defaultSlide.subtitle,
+        slug: match.slug || defaultSlide.slug,
+        price: match.priceDisplay
+          ? match.priceDisplay.replace(' per person', '')
+          : `₹${match.basePrice ? match.basePrice.toLocaleString('en-IN') : defaultSlide.price}`,
+        deposit: match.advanceLabel
           ? match.advanceLabel.replace(' Advance', '')
-          : `₹${match?.depositPrice ? match.depositPrice.toLocaleString('en-IN') : defaultSlide.deposit}`,
-        image: finalImage,
+          : `₹${match.depositPrice ? match.depositPrice.toLocaleString('en-IN') : defaultSlide.deposit}`,
+        defaultDate: dateLabel,
         upcomingBatch,
       };
     });
   }, [livePackages]);
 
-  // Smooth, lag-free auto-scroll timer
+  // Automatic slideshow transition
   useEffect(() => {
     if (isPaused) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -148,7 +240,8 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
     }
 
     timerRef.current = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+      setActiveSlideIndex((prev) => (prev + 1) % heroSlides.length);
+      setCarouselStartIndex((prev) => (prev + 1) % heroSlides.length);
     }, AUTO_SCROLL_DURATION);
 
     return () => {
@@ -156,235 +249,334 @@ export default function EpicHeroShowcase({ packages: initialPackages }: EpicHero
     };
   }, [isPaused, heroSlides.length]);
 
-  const goToSlide = (idx: number) => {
-    setCurrentSlide(idx);
+  const handlePrev = () => {
+    setActiveSlideIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+    setCarouselStartIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
   };
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+  const handleNext = () => {
+    setActiveSlideIndex((prev) => (prev + 1) % heroSlides.length);
+    setCarouselStartIndex((prev) => (prev + 1) % heroSlides.length);
   };
 
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+  const handleSelectCard = (index: number) => {
+    setActiveSlideIndex(index);
   };
 
-  // Mobile Touch Swipe Gesture Handlers (Unobtrusive & Smooth)
+  // Mobile Touch Swipe Handlers
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
-  const touchEndXRef = useRef<number | null>(null);
-  const touchEndYRef = useRef<number | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartXRef.current = e.targetTouches[0].clientX;
     touchStartYRef.current = e.targetTouches[0].clientY;
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    touchEndXRef.current = e.targetTouches[0].clientX;
-    touchEndYRef.current = e.targetTouches[0].clientY;
-  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) return;
+    const touchEndX = e.changedTouches[0].clientX;
+    const touchEndY = e.changedTouches[0].clientY;
 
-  const handleTouchEnd = () => {
-    if (
-      touchStartXRef.current !== null &&
-      touchEndXRef.current !== null &&
-      touchStartYRef.current !== null &&
-      touchEndYRef.current !== null
-    ) {
-      const diffX = touchStartXRef.current - touchEndXRef.current;
-      const diffY = touchStartYRef.current - touchEndYRef.current;
+    const diffX = touchStartXRef.current - touchEndX;
+    const diffY = touchStartYRef.current - touchEndY;
 
-      // Only swipe if horizontal movement is distinctly dominant and exceeds threshold
-      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 45) {
-        if (diffX > 0) {
-          nextSlide();
-        } else {
-          prevSlide();
-        }
+    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+      if (diffX > 0) {
+        handleNext();
+      } else {
+        handlePrev();
       }
     }
     touchStartXRef.current = null;
     touchStartYRef.current = null;
-    touchEndXRef.current = null;
-    touchEndYRef.current = null;
   };
 
-  const activeSlide = heroSlides[currentSlide] || heroSlides[0];
+  const activeSlide = heroSlides[activeSlideIndex] || heroSlides[0];
+
+  // Carousel visible slices (3 cards visible simultaneously on desktop)
+  const visibleCards = useMemo(() => {
+    const total = heroSlides.length;
+    const cards = [];
+    for (let i = 0; i < Math.min(total, 5); i++) {
+      const idx = (carouselStartIndex + i) % total;
+      cards.push({ slide: heroSlides[idx], originalIndex: idx });
+    }
+    return cards;
+  }, [heroSlides, carouselStartIndex]);
 
   return (
     <section
       onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full bg-[#120F0D] pt-20 pb-10 sm:pt-28 sm:pb-14 lg:pt-32 lg:pb-16 overflow-hidden flex items-center justify-center font-sans border-b border-black/30 touch-pan-y"
+      className="relative w-full min-h-[92vh] lg:min-h-screen bg-[#070B12] text-white flex flex-col justify-between overflow-hidden select-none font-sans"
     >
-
-      {/* ─── 1. BUTTERY-SMOOTH HARDWARE-ACCELERATED CAROUSEL ─── */}
+      {/* ─── 1. BREATHTAKING CINEMATIC BACKGROUND PHOTOGRAPHY ─── */}
       <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         {heroSlides.map((slide, idx) => {
-          const isActive = idx === currentSlide;
+          const isActive = idx === activeSlideIndex;
           return (
             <div
               key={slide.id}
-              className={`absolute inset-0 w-full h-full transition-all duration-[1200ms] ease-out will-change-[opacity,transform] ${isActive
-                  ? 'opacity-100 scale-100 z-10'
-                  : 'opacity-0 scale-105 pointer-events-none z-0'
-                }`}
+              className={`absolute inset-0 w-full h-full transition-opacity duration-1000 ease-in-out will-change-[opacity] ${
+                isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+              }`}
             >
               <img
                 src={slide.image}
                 alt={slide.title}
-                className="w-full h-full object-cover object-center filter brightness-[0.82] contrast-[1.08]"
+                className="w-full h-full object-cover object-center lg:object-[center_right] filter brightness-[0.88] contrast-[1.08] transition-transform duration-[8000ms] ease-out scale-100"
                 loading={idx === 0 ? 'eager' : 'lazy'}
+                onError={(e) => {
+                  (e.target as HTMLElement).setAttribute(
+                    'src',
+                    '/images/tours/hero_maheshwar_ujjain_sunset.jpg'
+                  );
+                }}
               />
             </div>
           );
         })}
 
-        {/* Ambient atmospheric gradient overlay: seamlessly blended dark vignette across entire background */}
-        <div className="absolute inset-0 z-20 bg-gradient-to-b from-black/80 via-black/40 to-black/85 pointer-events-none" />
+        {/* Cinematic Vignette Overlays for Razor-Sharp Typography & Temple Visibility */}
+        {/* Left Dark Gradient for Headline Contrast */}
+        <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#070B12]/95 via-[#070B12]/75 to-transparent md:w-[65%] pointer-events-none" />
+        
+        {/* Top Vignette for Transparent Header */}
+        <div className="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-[#070B12]/90 via-[#070B12]/40 to-transparent z-20 pointer-events-none" />
+        
+        {/* Bottom Ambient Scrim for Carousel and Trust Strip */}
+        <div className="absolute bottom-0 inset-x-0 h-96 bg-gradient-to-t from-[#070B12] via-[#070B12]/70 to-transparent z-20 pointer-events-none" />
+
+        {/* ─── CONCENTRIC CELESTIAL GOLD ARCS (Art-Directed Editorial Geometry from Reference) ─── */}
+        <div className="absolute -top-32 -right-32 w-[600px] h-[600px] pointer-events-none z-20 hidden md:block">
+          <div className="absolute inset-0 rounded-full border border-[#D8B77A]/20" />
+          <div className="absolute inset-20 rounded-full border border-[#D8B77A]/15" />
+          <div className="absolute inset-40 rounded-full border border-[#D8B77A]/10" />
+        </div>
+        <div className="absolute -bottom-48 -right-36 w-[680px] h-[680px] pointer-events-none z-20 hidden md:block">
+          <div className="absolute inset-0 rounded-full border border-[#D8B77A]/15" />
+          <div className="absolute inset-24 rounded-full border border-[#D8B77A]/10" />
+        </div>
       </div>
 
-      {/* Side Arrow Navigation */}
-      <button
-        type="button"
-        onClick={prevSlide}
-        aria-label="Previous Slide"
-        className="hidden xl:flex absolute left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/30 hover:bg-black/60 backdrop-blur-md border border-white/15 text-white items-center justify-center transition-all cursor-pointer shadow-lg active:scale-95 hover:border-white/30"
-      >
-        <ChevronLeft className="w-5 h-5 text-white/90" />
-      </button>
+      {/* ─── 2. MAIN EDITORIAL CONTENT (LEFT-ALIGNED) ─── */}
+      <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 pt-28 sm:pt-32 lg:pt-36 flex-1 flex flex-col justify-center">
+        <div className="max-w-2xl lg:max-w-3xl space-y-4 sm:space-y-5 animate-fade-in">
+          
+          {/* Subtle Category Line + Tracked Uppercase Tag */}
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-[1.5px] bg-[#D8B77A]" />
+            <span className="text-[11px] sm:text-xs font-semibold tracking-[0.28em] text-[#D8B77A] uppercase font-sans">
+              {activeSlide.tag}
+            </span>
 
-      <button
-        type="button"
-        onClick={nextSlide}
-        aria-label="Next Slide"
-        className="hidden xl:flex absolute right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/30 hover:bg-black/60 backdrop-blur-md border border-white/15 text-white items-center justify-center transition-all cursor-pointer shadow-lg active:scale-95 hover:border-white/30"
-      >
-        <ChevronRight className="w-5 h-5 text-white/90" />
-      </button>
-
-      {/* ─── 2. MINIMALIST CLEAN HERO CONTENT ─── */}
-      <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center text-center">
-
-        {/* Sleek Minimalist Tabs with Auto-Scroll Progress */}
-        <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-6 sm:mb-8"
-        >
-          {heroSlides.map((slide, idx) => {
-            const isActive = idx === currentSlide;
-            return (
-              <button
-                key={slide.id}
-                type="button"
-                onClick={() => goToSlide(idx)}
-                className={`relative overflow-hidden px-4 sm:px-5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-300 cursor-pointer backdrop-blur-md border flex items-center gap-2 ${isActive
-                    ? 'bg-[#C65A2E] text-white border-[#C65A2E] shadow-md shadow-[#C65A2E]/25 scale-[1.02]'
-                    : 'bg-black/35 hover:bg-black/55 text-white/80 border-white/15 hover:border-white/30'
-                  }`}
-              >
-                <span>{slide.label}</span>
-                <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-white/70'
-                  }`}>
-                  {slide.price}
-                </span>
-
-                {/* Subtle auto-play progress bar on active tab */}
-                {isActive && !isPaused && (
-                  <span
-                    key={`progress-${currentSlide}`}
-                    className="absolute bottom-0 left-0 h-[2px] bg-white/70 animate-hero-progress"
-                    style={{ animationDuration: `${AUTO_SCROLL_DURATION}ms` }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Minimal Animated Text Content Container */}
-        <div
-          key={`content-${currentSlide}`}
-          className="flex flex-col items-center transition-opacity duration-500 ease-out animate-fadeIn"
-        >
-          {/* Subtle Pill Tag & Auto-Fetched Live Batch Pill */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-3.5">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white/90 text-xs font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-[#E8B9A5]" />
-              <span>{activeSlide.badge}</span>
-            </div>
-
-            {(activeSlide as any).upcomingBatch && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-400/40 text-emerald-200 text-xs font-bold shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{(activeSlide as any).upcomingBatch.badgeText}</span>
-              </div>
+            {/* Dynamic Live Batch Pill if Available */}
+            {activeSlide.upcomingBatch && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold tracking-tight shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>{activeSlide.upcomingBatch.badgeText}</span>
+              </span>
             )}
           </div>
 
-          {/* Clean Elegant Headline */}
-          <h1 className="font-serif text-2xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight leading-[1.18] mb-3 max-w-3xl drop-shadow-md">
-            {activeSlide.title}
-          </h1>
+          {/* Stately Editorial Heading (Soft Ivory Serif + Glorious Saffron-Orange Display) */}
+          <div className="space-y-0.5">
+            <h1 className="text-3xl sm:text-5xl lg:text-[58px] xl:text-[66px] font-editorial font-normal tracking-tight text-white leading-[1.08] drop-shadow-md">
+              {activeSlide.headingPrefix}
+            </h1>
+            <span className="text-5xl sm:text-7xl lg:text-[84px] xl:text-[98px] font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FF7A29] via-[#F0722E] to-[#E05315] drop-shadow-xl leading-[0.98] block">
+              {activeSlide.headingHighlight}
+            </span>
+          </div>
 
-          {/* Minimalist Subtitle */}
-          <p className="text-xs sm:text-sm md:text-[15px] text-white/85 max-w-2xl mx-auto leading-relaxed font-light mb-6 sm:mb-8 drop-shadow-sm">
+          {/* Refined Supporting Destinations Subline */}
+          <p className="text-sm sm:text-lg lg:text-xl font-editorial text-white/90 tracking-wide drop-shadow-xs">
+            {activeSlide.subDestinations}
+          </p>
+
+          {/* Short Supporting Description (Exact Content Preserved) */}
+          <p className="text-xs sm:text-sm text-white/75 max-w-lg leading-relaxed font-light font-sans pt-1">
             {activeSlide.subtitle}
           </p>
 
-          {/* Clean Dual CTAs */}
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-7 sm:mb-9">
+          {/* Dual CTAs (Prominent Saffron Pill + Circular Itinerary Trigger) */}
+          <div className="flex flex-wrap items-center gap-4 pt-3 sm:pt-4">
+            
+            {/* Primary Orange Booking CTA */}
             <button
               type="button"
               onClick={() => router.push(`/tours-travels/${activeSlide.slug}`)}
-              className="px-6 sm:px-7 py-3 rounded-full bg-[#C65A2E] hover:bg-[#B24E25] text-white text-xs sm:text-sm font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer active:scale-95 group"
+              className="px-7 sm:px-8 py-3.5 rounded-full bg-gradient-to-r from-[#FF7A29] to-[#E05315] hover:from-[#E05315] hover:to-[#C6440C] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#E05315]/30 flex items-center gap-2.5 transition-all cursor-pointer active:scale-95 group"
             >
-              <Compass className="w-4 h-4 text-white group-hover:rotate-45 transition-transform" />
-              <span>Book This Tour • Advance: {activeSlide.deposit}</span>
-              <ArrowRight className="w-4 h-4 text-white/80 group-hover:translate-x-0.5 transition-transform" />
+              <span>Book This Tour</span>
+              <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
             </button>
 
+            {/* Secondary Itinerary Action */}
             <button
               type="button"
               onClick={() => router.push(`/tours-travels/${activeSlide.slug}`)}
-              className="px-5 sm:px-6 py-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/25 text-xs sm:text-sm font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="px-5 py-3 rounded-full flex items-center gap-2.5 text-white/90 hover:text-white transition-all text-xs sm:text-sm font-semibold hover:bg-white/10 cursor-pointer active:scale-95 group"
             >
-              <span>View Full Itinerary</span>
+              <div className="w-8 h-8 rounded-full border border-white/40 group-hover:border-white/80 flex items-center justify-center transition-colors bg-black/20">
+                <Play className="w-3.5 h-3.5 text-white fill-white translate-x-0.5" />
+              </div>
+              <span>View Itinerary</span>
             </button>
+
           </div>
+
+        </div>
+      </div>
+
+      {/* ─── 3. UPCOMING TRIPS – INTERACTIVE HORIZONTAL CAROUSEL ─── */}
+      <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 mt-8 lg:mt-6 mb-6">
+        
+        {/* Floating Refined Translucent Dark Panel (Exact Match to Design Reference) */}
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="bg-[#0A101D]/75 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 shadow-2xl relative"
+        >
+          {/* Showcase Header: Orange Dot + Section Title + Thin Rule + Arrow Controls */}
+          <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-white/10">
+            
+            <div className="flex items-center gap-2.5 flex-1 mr-4">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF7A29] shrink-0 animate-pulse" />
+              <span className="text-xs sm:text-[13px] font-bold tracking-[0.22em] text-white uppercase font-sans">
+                UPCOMING TRIPS
+              </span>
+              <div className="h-[1px] bg-white/15 flex-1 ml-3 hidden sm:block" />
+            </div>
+
+            {/* Circular Previous / Next Arrow Navigation */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Previous Trip"
+                className="w-8 h-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 hover:border-white/40 text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Next Trip"
+                className="w-8 h-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 hover:border-white/40 text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+          </div>
+
+          {/* Cards Showcase Grid (3 visible on Desktop, touch-friendly on Mobile) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {visibleCards.slice(0, 3).map(({ slide, originalIndex }) => {
+              const isCardActive = originalIndex === activeSlideIndex;
+              return (
+                <div
+                  key={`${slide.id}-${originalIndex}`}
+                  onClick={() => handleSelectCard(originalIndex)}
+                  className={`group relative h-40 sm:h-44 lg:h-48 rounded-xl overflow-hidden cursor-pointer border transition-all duration-300 ${
+                    isCardActive
+                      ? 'border-[#FF7A29] shadow-lg shadow-[#FF7A29]/20 scale-[1.01]'
+                      : 'border-white/15 hover:border-white/35 hover:scale-[1.01]'
+                  }`}
+                >
+                  {/* Destination Photography */}
+                  <img
+                    src={slide.cardImage || slide.image}
+                    alt={slide.cardTitle}
+                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    onError={(e) => {
+                      (e.target as HTMLElement).setAttribute(
+                        'src',
+                        '/images/tours/mumbai_ujjain_omkareshwar_tour.jpg'
+                      );
+                    }}
+                  />
+
+                  {/* Dark Scrim Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+
+                  {/* Top Right Date Badge */}
+                  <div className="absolute top-2.5 right-2.5 z-10">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-[10px] sm:text-[11px] font-medium tracking-tight">
+                      <Calendar className="w-3 h-3 text-[#FF7A29]" />
+                      <span>{slide.defaultDate}</span>
+                    </span>
+                  </div>
+
+                  {/* Bottom Trip Title & Subtitle + Arrow */}
+                  <div className="absolute bottom-0 inset-x-0 p-3 sm:p-3.5 z-10 flex items-end justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <h4 className="font-serif font-bold text-white text-sm sm:text-base leading-tight group-hover:text-[#FF7A29] transition-colors truncate">
+                        {slide.cardTitle}
+                      </h4>
+                      <p className="text-[11px] text-white/70 font-light truncate">
+                        {slide.cardTag}
+                      </p>
+                    </div>
+
+                    {/* Circular Action Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        router.push(`/tours-travels/${slide.slug}`);
+                      }}
+                      className="w-7 h-7 rounded-full bg-black/40 backdrop-blur-sm border border-white/25 flex items-center justify-center text-white shrink-0 group-hover:bg-[#FF7A29] group-hover:border-[#FF7A29] transition-all cursor-pointer active:scale-90"
+                      title="Explore Itinerary"
+                    >
+                      <ArrowRight className="w-3.5 h-3.5 text-white" />
+                    </button>
+                  </div>
+
+                  {/* Active Slide Subtle Bottom Indicator */}
+                  {isCardActive && (
+                    <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#FF7A29]" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
         </div>
 
-        {/* Minimalist Trust Ribbon (Unified sleek frosted dark-glass capsule) */}
-        <div className="flex flex-wrap items-center justify-center gap-y-2 gap-x-4 sm:gap-x-6 px-5 py-2.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 shadow-xl text-xs text-white/90 font-medium">
-          <div className="flex items-center gap-1.5">
-            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-            <span><strong className="font-bold text-white">4.9/5</strong> (1,200+ Yatris)</span>
+      </div>
+
+      {/* ─── 4. BOTTOM TRUST & CREDIBILITY STRIP (Minimal Line-Art Aesthetic) ─── */}
+      <div className="relative z-30 w-full border-t border-white/10 bg-[#070B12]/85 backdrop-blur-md py-3.5 sm:py-4 px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center sm:justify-around gap-y-2.5 gap-x-6 sm:gap-x-8 text-xs text-white/85 font-sans">
+          
+          {/* 1. Star Rating */}
+          <div className="flex items-center gap-2">
+            <Star className="w-4 h-4 text-[#D8B77A] fill-[#D8B77A]" />
+            <span>
+              <strong className="font-bold text-white text-[13px]">4.9/5</strong> (1,200+ Yatris)
+            </span>
           </div>
 
-          <span className="hidden sm:inline text-white/25">•</span>
+          <span className="hidden sm:inline w-[1px] h-3.5 bg-white/20" />
 
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Commercial Tourist Fleet</span>
+          {/* 2. Commercial Tourist Fleet */}
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#D8B77A]" />
+            <span className="font-medium text-white/90">Commercial Tourist Fleet</span>
           </div>
 
-          <span className="hidden sm:inline text-white/25">•</span>
+          <span className="hidden sm:inline w-[1px] h-3.5 bg-white/20" />
 
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#E8B9A5]" />
-            <span>Satvik Meals &amp; 3★ Stays</span>
+          {/* 3. Confirmed Departures */}
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#D8B77A]" />
+            <span className="font-medium text-white/90">100% Confirmed Departures</span>
           </div>
 
-          <span className="hidden sm:inline text-white/25">•</span>
-
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#E8B9A5]" />
-            <span>100% Confirmed Departures</span>
-          </div>
         </div>
-
       </div>
 
     </section>
